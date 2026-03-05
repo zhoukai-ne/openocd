@@ -22,6 +22,7 @@ AC_CONFIG_HEADERS([config.h])
 
 AC_LANG([C])
 AC_PROG_CC
+AC_PROG_CXX
 # autoconf 2.70 obsoletes AC_PROG_CC_C99 and includes it in AC_PROG_CC
 m4_version_prereq([2.70],[],[AC_PROG_CC_C99])
 AM_PROG_CC_C_O
@@ -159,6 +160,9 @@ m4_define([PCIE_ADAPTERS],
 m4_define([SERIAL_PORT_ADAPTERS],
 	[[[buspirate], [Bus Pirate], [BUS_PIRATE]]])
 
+m4_define([RPMSGTTY_ADAPTERS],
+	[[[cmsis_dap_rpmsgtty], [CMSIS-DAP through rpmsg-tty], [CMSIS_DAP_RPMSGTTY]]])
+
 m4_define([OPTIONAL_LIBRARIES],
 	[[[capstone], [Use Capstone disassembly framework], []]])
 
@@ -264,7 +268,10 @@ AC_ARG_ADAPTERS([
   LIBJAYLINK_ADAPTERS
   ],[auto])
 
-AC_ARG_ADAPTERS([DEPRECATED_USB1_ADAPTERS],[no])
+AC_ARG_ADAPTERS([
+  DEPRECATED_USB1_ADAPTERS,
+  RPMSGTTY_ADAPTERS
+],[no])
 
 AC_ARG_ENABLE([parport],
   AS_HELP_STRING([--enable-parport], [Enable building the pc parallel port driver]),
@@ -341,6 +348,10 @@ AC_ARG_ENABLE([xlnx_pcie_xvc],
   AS_HELP_STRING([--enable-xlnx-pcie-xvc], [Enable building support for Xilinx XVC/PCIe.]),
   [build_xlnx_pcie_xvc=$enableval], [build_xlnx_pcie_xvc=no])
 
+AC_ARG_ENABLE([cmsis_dap_rpmsgtty],
+  AS_HELP_STRING([--enable-cmsis-dap-rpmsgtty], [Enable building support for cmsis dap via rpmsgtty.]),
+  [build_cmsis_dap_rpmsgtty=$enableval], [build_cmsis_dap_rpmsgtty=no])
+
 AS_CASE([$host_os],
   [linux*], [],
   [
@@ -354,6 +365,10 @@ AS_CASE([$host_os],
 
     AS_IF([test "x$build_xlnx_pcie_xvc" = "xyes"], [
       AC_MSG_ERROR([xlnx_pcie_xvc is only available on linux])
+    ])
+    
+    AS_IF([test "x$build_cmsis_dap_rpmsgtty" = "xyes"], [
+      AC_MSG_ERROR([cmsis_dap_rpmsgtty is only available on linux])
     ])
 
     AS_CASE([$host_os], [freebsd*], [],
@@ -607,6 +622,13 @@ AS_IF([test "x$build_xlnx_pcie_xvc" = "xyes"], [
   AC_DEFINE([BUILD_XLNX_PCIE_XVC], [0], [0 if you don't want Xilinx XVC/PCIe driver.])
 ])
 
+AS_IF([test "x$build_cmsis_dap_rpmsgtty" = "xyes"], [
+  build_cmsis_dap_rpmsgtty=yes
+  AC_DEFINE([BUILD_CMSIS_DAP_RPMSGTTY], [1], [1 if you want the CMSIS DAP RPMSGTTY driver.])
+], [
+  AC_DEFINE([BUILD_CMSIS_DAP_RPMSGTTY], [0], [0 if you don't want CMSIS DAP RPMSGTTY driver.])
+])
+
 PKG_CHECK_MODULES([LIBUSB1], [libusb-1.0], [
 	use_libusb1=yes
 	AC_DEFINE([HAVE_LIBUSB1], [1], [Define if you have libusb-1.x])
@@ -728,6 +750,11 @@ AS_IF([test "x$enable_esp_usb_jtag" != "xno"], [
   build_bitq=yes
 ])
 
+AS_IF([test "x$enable_cmsis_dap_hid" = "xyes" -o "x$enable_cmsis_dap_usb" = "xyes" -o "x$enable_cmsis_dap_rpmsgtty" = "xyes"],
+      [build_cmsis_dap_generic=yes],
+      [build_cmsis_dap_generic=no])
+
+AM_CONDITIONAL([CMSIS_DAP_ANY], [test "x$build_cmsis_dap_generic" = "xyes"])
 AM_CONDITIONAL([RELEASE], [test "x$build_release" = "xyes"])
 AM_CONDITIONAL([PARPORT], [test "x$build_parport" = "xyes"])
 AM_CONDITIONAL([DUMMY], [test "x$build_dummy" = "xyes"])
@@ -764,6 +791,7 @@ AM_CONDITIONAL([HAVE_CAPSTONE], [test "x$enable_capstone" != "xno"])
 AM_CONDITIONAL([INTERNAL_JIMTCL], [test "x$use_internal_jimtcl" = "xyes"])
 AM_CONDITIONAL([INTERNAL_LIBJAYLINK], [test "x$use_internal_libjaylink" = "xyes"])
 
+AM_CONDITIONAL([CMSIS_DAP_RPMSGTTY], [test "x$build_cmsis_dap_rpmsgtty" = "xyes"])
 # Look for environ alternatives.  Possibility #1: is environ in unistd.h or stdlib.h?
 AC_MSG_CHECKING([for environ in unistd.h and stdlib.h])
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
@@ -833,6 +861,7 @@ m4_foreach([adapter], [USB1_ADAPTERS,
 	LIBFTDI_USB1_ADAPTERS,
 	LIBGPIOD_ADAPTERS,
 	LIBJAYLINK_ADAPTERS, PCIE_ADAPTERS, SERIAL_PORT_ADAPTERS,
+  RPMSGTTY_ADAPTERS,
 	OPTIONAL_LIBRARIES],
 	[s=m4_format(["%-40s"], ADAPTER_DESC([adapter]))
 	AS_CASE([$ADAPTER_VAR([adapter])],

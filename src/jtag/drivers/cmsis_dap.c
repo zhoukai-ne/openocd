@@ -37,7 +37,12 @@
 #include <target/cortex_m.h>
 
 #include "cmsis_dap.h"
+#if BUILD_CMSIS_DAP_USB == 1 || BUILD_CMSIS_DAP_HID == 1
 #include "libusb_helper.h"
+#else
+#define LIBUSB_TIMEOUT_MS	(600)
+#endif
+
 
 static const struct cmsis_dap_backend *const cmsis_dap_backends[] = {
 #if BUILD_CMSIS_DAP_USB == 1
@@ -46,6 +51,10 @@ static const struct cmsis_dap_backend *const cmsis_dap_backends[] = {
 
 #if BUILD_CMSIS_DAP_HID == 1
 	&cmsis_dap_hid_backend,
+#endif
+
+#if BUILD_CMSIS_DAP_RPMSGTTY ==1
+	&cmsis_dap_rpmsgtty_backend,
 #endif
 };
 

@@ -171,15 +171,17 @@ endif
 if OPENJTAG
 DRIVERFILES += %D%/openjtag.c
 endif
+if CMSIS_DAP_ANY
+DRIVERFILES += %D%/cmsis_dap.c
+endif
 if CMSIS_DAP_HID
 DRIVERFILES += %D%/cmsis_dap_usb_hid.c
-DRIVERFILES += %D%/cmsis_dap.c
 endif
 if CMSIS_DAP_USB
 DRIVERFILES += %D%/cmsis_dap_usb_bulk.c
-if !CMSIS_DAP_HID
-DRIVERFILES += %D%/cmsis_dap.c
 endif
+if CMSIS_DAP_RPMSGTTY
+DRIVERFILES += %D%/cmsis_dap_rpmsgtty.c
 endif
 if IMX_GPIO
 DRIVERFILES += %D%/imx_gpio.c
